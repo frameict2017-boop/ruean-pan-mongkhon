@@ -17,14 +17,14 @@
       <p class="cream-login-sub">สำหรับผู้ดูแลระบบเรือนพานมงคล เท่านั้น</p>
       <form id="login-form">
         <label for="admin-email">อีเมลผู้ดูแลระบบ</label>
-        <input type="email" id="admin-email" placeholder="admin@example.com" autocomplete="email" required />
+        <input type="email" id="admin-email" placeholder="frame.ict.2017@gmail.com" autocomplete="email" required />
 
         <label for="admin-pass">รหัสผ่าน</label>
         <input type="password" id="admin-pass" placeholder="••••••••••" autocomplete="current-password" required />
 
         <button type="submit" id="login-submit-btn" class="cream-submit-btn">เข้าสู่ระบบ</button>
       </form>
-      <div id="login-error" class="status-msg" style="color: #9e2a2b;"></div>
+      <div id="login-error" class="status-msg" style="color: #9e2a2b; line-height: 1.55;"></div>
     </div>
   </div>
 
@@ -128,19 +128,21 @@
 
   <script src="data.js"></script>
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import {
       getAuth,
+      setPersistence,
+      browserLocalPersistence,
       signInWithEmailAndPassword,
       onAuthStateChanged,
       signOut
-    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     import {
       getFirestore,
       doc,
       getDoc,
       setDoc
-    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
     import {
       FIREBASE_CONFIG,
       SITE_DOC_PATH,
@@ -193,11 +195,12 @@
     }
 
     if (!isFirebaseConfigured()) {
-      loginError.textContent = "กรุณาใส่ค่า Firebase Config ในไฟล์ firebase-config.js และเปิดผ่าน Live Server / Hosting ก่อนใช้งานครับ";
+      loginError.textContent = "กรุณาใส่ค่า Firebase Config จริงในไฟล์ firebase-config.js ก่อนใช้งานครับ";
     } else {
       const app = initializeApp(FIREBASE_CONFIG);
       auth = getAuth(app);
       db = getFirestore(app);
+      setPersistence(auth, browserLocalPersistence).catch(() => {});
 
       onAuthStateChanged(auth, async (user) => {
         if (user && isAllowedEmail(user.email)) {
@@ -225,7 +228,7 @@
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!auth) {
-        loginError.textContent = "ยังไม่ได้ตั้งค่า firebase-config.js หรือเปิดไฟล์โดยไม่ผ่าน Live Server";
+        loginError.textContent = "ยังไม่ได้ตั้งค่า firebase-config.js หรือเปิดไฟล์โดยไม่ผ่าน Live Server / Hosting";
         return;
       }
 
@@ -245,12 +248,17 @@
         await signInWithEmailAndPassword(auth, email, password);
         passInput.value = "";
       } catch (err) {
-        if (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" || err.code === "auth/user-not-found") {
+        const code = err?.code || "";
+        if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
           loginError.textContent = "อีเมลหรือรหัสผ่านไม่ถูกต้องครับ";
-        } else if (err.code === "auth/too-many-requests") {
+        } else if (code === "auth/network-request-failed") {
+          loginError.textContent = "เชื่อมต่อเซิร์ฟเวอร์ยืนยันตัวตนไม่สำเร็จ: กรุณาเช็กค่า apiKey / authDomain ใน firebase-config.js หรือลองปิดตัวบล็อกโฆษณา (AdBlock) แล้วรีเฟรชหน้าเว็บครับ";
+        } else if (code === "auth/unauthorized-domain") {
+          loginError.textContent = "โดเมนนี้ยังไม่ได้รับอนุญาต: กรุณาเพิ่ม " + window.location.hostname + " ใน Firebase Console > Authentication > Settings > Authorized domains";
+        } else if (code === "auth/too-many-requests") {
           loginError.textContent = "ลองเข้าสู่ระบบผิดหลายครั้ง กรุณารอสักครู่แล้วลองใหม่ครับ";
         } else {
-          loginError.textContent = "เข้าสู่ระบบไม่สำเร็จ: " + (err.message || err.code);
+          loginError.textContent = "เข้าสู่ระบบไม่สำเร็จ: " + (err.message || code);
         }
       } finally {
         submitLoginBtn.disabled = false;
