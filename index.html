@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เรือนพานมงคล | พานพิธีกรรมและพานมงคล</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@500;600;700&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .product-img-box {
+      aspect-ratio: 4 / 3;
+      border-radius: 14px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #212c27 0%, #131917 100%);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      color: var(--gold);
+      font-size: 2.2rem;
+    }
+    .product-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+    .product-price {
+      font-size: 1.08rem;
+      font-weight: 600;
+      color: var(--gold-bright);
+      margin-top: 10px;
+    }
+    .product-size {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .contact-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+  </style>
+</head>
+<body id="top">
+  <div class="apple-scroll-progress" id="scroll-progress"></div>
+
+  <header class="navbar">
+    <div class="container nav-content">
+      <a href="#top" class="brand">
+        <span class="brand-symbol">❖</span>
+        <span id="nav-name">เรือนพานมงคล</span>
+      </a>
+      <div class="nav-right-group">
+        <nav class="nav-links">
+          <a href="#products">รายการพาน</a>
+          <a href="#contact">ช่องทางติดต่อ</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="badge-row">
+            <span class="verified-badge">✦ พานพิธีกรรม • พานมงคล • พานสั่งทำ</span>
+          </div>
+          <h1 id="hero-name">เรือนพานมงคล</h1>
+          <p class="hero-tagline" id="hero-tagline"></p>
+          <p class="hero-subtitle" id="hero-subtitle"></p>
+          <div class="hero-actions">
+            <a href="#products" class="btn-gold">ดูรายการพาน</a>
+            <a href="#contact" class="btn-outline">ช่องทางติดต่อสั่งทำ</a>
+          </div>
+        </div>
+
+        <div class="hero-card">
+          <div class="avatar-frame" id="avatar-box">
+            <span class="avatar-placeholder">❖</span>
+          </div>
+          <div class="card-caption">
+            <strong id="card-name">เรือนพานมงคล</strong>
+            <span id="card-location"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="products" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">PAN CATALOG</span>
+          <h2>รายการพานทั้งหมด</h2>
+        </div>
+        <div class="day-tabs" id="category-tabs"></div>
+        <div class="grid-3" id="product-list"></div>
+      </div>
+    </section>
+
+    <section id="contact" class="section-dark">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">CONTACT & CHANNELS</span>
+          <h2>ช่องทางการติดต่อ</h2>
+        </div>
+        <p class="muted" id="order-note" style="margin-bottom: 18px;"></p>
+        <div class="contact-stack" id="admin-contact-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="img-lightbox" class="lightbox-modal hidden">
+    <button type="button" id="close-lightbox" class="lightbox-close" aria-label="ปิด">×</button>
+    <img id="lightbox-img" src="" alt="รูปขยาย" />
+  </div>
+
+  <button type="button" id="back-to-top" class="apple-back-top" aria-label="กลับขึ้นด้านบน">↑</button>
+  <div id="apple-toast" class="apple-toast"></div>
+
+  <footer class="footer">
+    <div class="container footer-content">
+      <p>© <span id="year"></span> <strong id="footer-name">เรือนพานมงคล</strong></p>
+      <div class="footer-links">
+        <a href="#top">กลับด้านบน</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { FIREBASE_CONFIG, SITE_DOC_PATH, isFirebaseConfigured } from "./firebase-config.js";
+
+    let currentData = loadPanData();
+    let selectedCat = "ทั้งหมด";
+
+    function esc(v) {
+      return String(v ?? "")
+        .split("&").join("&")
+        .split("<").join("<")
+        .split(">").join(">")
+        .split('"').join(" ")
+        .split("'").join("'");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("apple-toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    const lightboxEl = document.getElementById("img-lightbox");
+    const lightboxImg = document.getElementById("lightbox-img");
+    function openZoom(src) {
+      if (!src) return;
+      lightboxImg.src = src;
+      lightboxEl.classList.remove("hidden");
+    }
+    document.getElementById("close-lightbox").onclick = () => lightboxEl.classList.add("hidden");
+    lightboxEl.onclick = (e) => {
+      if (e.target === lightboxEl) lightboxEl.classList.add("hidden");
+    };
+
+    const progressEl = document.getElementById("scroll-progress");
+    const topBtn = document.getElementById("back-to-top");
+    window.addEventListener("scroll", () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0;
+      progressEl.style.width = pct + "%";
+      topBtn.classList.toggle("visible", window.scrollY > 360);
+    }, { passive: true });
+    topBtn.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+
+    function renderShop(data) {
+      currentData = data;
+      document.getElementById("nav-name").textContent = data.profile.name;
+      document.getElementById("hero-name").textContent = data.profile.name;
+      document.getElementById("card-name").textContent = data.profile.name;
+      document.getElementById("footer-name").textContent = data.profile.name;
+      document.getElementById("hero-tagline").textContent = data.profile.tagline || "";
+      document.getElementById("hero-subtitle").textContent = data.profile.subtitle || "";
+      document.getElementById("card-location").textContent = data.profile.location || "";
+      document.getElementById("order-note").textContent = data.profile.orderNote || "";
+      document.getElementById("year").textContent = new Date().getFullYear();
+
+      const avatarBox = document.getElementById("avatar-box");
+      avatarBox.innerHTML = data.profile.avatarImage
+        ? '<img src="' + esc(data.profile.avatarImage) + '" alt="' + esc(data.profile.name) + '" />'
+        : '<span class="avatar-placeholder">❖</span>';
+
+      const cats = Array.isArray(data.categories) && data.categories.length
+        ? data.categories
+        : ["ทั้งหมด", "พานพิธีกรรม & ถวาย", "พานไหว้ครู & งานสำคัญ", "พานสั่งทำพิเศษ"];
+
+      const tabsEl = document.getElementById("category-tabs");
+      tabsEl.innerHTML = cats.map((c) =>
+        '<button type="button" class="day-tab ' + (c === selectedCat ? "active" : "") + '" data-cat="' + esc(c) + '">' + esc(c) + "</button>"
+      ).join("");
+
+      tabsEl.onclick = (e) => {
+        const btn = e.target.closest(".day-tab");
+        if (!btn) return;
+        selectedCat = btn.dataset.cat;
+        renderShop(currentData);
+      };
+
+      const filtered = selectedCat === "ทั้งหมด"
+        ? data.products
+        : data.products.filter((p) => p.category === selectedCat);
+
+      const listEl = document.getElementById("product-list");
+      listEl.innerHTML = filtered.length
+        ? filtered.map((p) =>
+          '<article class="card">' +
+            '<div class="product-img-box">' +
+              (p.image
+                ? '<img src="' + esc(p.image) + '" alt="' + esc(p.title) + '" data-zoom="' + esc(p.image) + '" />'
+                : '<span>❖</span>') +
+            '</div>' +
+            '<div class="announcement-top-row">' +
+              '<span class="tag">' + esc(p.category || "ทั่วไป") + '</span>' +
+              '<span class="small muted">' + esc(p.status || "") + '</span>' +
+            '</div>' +
+            '<h3 style="color: var(--gold-bright); margin: 10px 0 6px;">' + esc(p.title) + '</h3>' +
+            '<p class="muted small">' + esc(p.detail || "") + '</p>' +
+            '<div class="product-size">ขนาด: ' + esc(p.size || "รอระบุ") + '</div>' +
+            '<div class="product-price">ราคา: ' + esc(p.price || "รอระบุ") + '</div>' +
+          '</article>'
+        ).join("")
+        : '<p class="muted">ยังไม่มีรายการพานในหมวดนี้</p>';
+
+      listEl.onclick = (e) => {
+        const img = e.target.closest("img[data-zoom]");
+        if (img) openZoom(img.dataset.zoom);
+      };
+
+      const adminListEl = document.getElementById("admin-contact-list");
+      adminListEl.innerHTML = (data.admins || []).map((a) => {
+        const telHref = (a.phone || "").replace(/[^0-9+]/g, "");
+        return (
+          '<div class="card admin-card">' +
+            '<div>' +
+              '<div class="admin-name">' + esc(a.name) + '</div>' +
+              '<div class="admin-phone">' + esc(a.phone) + '</div>' +
+            '</div>' +
+            '<div class="admin-actions">' +
+              (telHref ? '<a href="tel:' + esc(telHref) + '" class="btn-gold small-btn">โทรออก</a>' : "") +
+              (a.phone ? '<button type="button" class="btn-outline-sm" data-copy="' + esc(a.phone) + '">คัดลอกเบอร์</button>' : "") +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
+
+      adminListEl.onclick = (e) => {
+        const copyBtn = e.target.closest("[data-copy]");
+        if (copyBtn) {
+          navigator.clipboard?.writeText(copyBtn.dataset.copy).then(() => {
+            showToast("คัดลอกข้อมูลเรียบร้อยแล้ว");
+          });
+        }
+      };
+    }
+
+    renderShop(currentData);
+
+    if (isFirebaseConfigured()) {
+      const app = initializeApp(FIREBASE_CONFIG);
+      const db = getFirestore(app);
+      onSnapshot(doc(db, SITE_DOC_PATH.collection, SITE_DOC_PATH.docId), (snap) => {
+        if (snap.exists()) {
+          const merged = { ...currentData, ...snap.data() };
+          savePanDataLocal(merged);
+          renderShop(merged);
+        }
+      });
+    }
+  </script>
+</body>
+</html>

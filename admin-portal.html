@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เข้าสู่ระบบจัดการเว็บไซต์ | เรือนพานมงคล</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@500;600;700&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="login-page-active">
+  <div id="login-view" class="login-wrapper">
+    <div class="cream-login-card">
+      <span class="eyebrow">ADMIN PORTAL</span>
+      <h2>เข้าสู่ระบบจัดการเว็บไซต์</h2>
+      <p class="cream-login-sub">สำหรับผู้ดูแลระบบเรือนพานมงคล เท่านั้น</p>
+      <form id="login-form">
+        <label for="admin-email">อีเมลผู้ดูแลระบบ</label>
+        <input type="email" id="admin-email" placeholder="admin@example.com" autocomplete="email" required />
+
+        <label for="admin-pass">รหัสผ่าน</label>
+        <input type="password" id="admin-pass" placeholder="••••••••••" autocomplete="current-password" required />
+
+        <button type="submit" id="login-submit-btn" class="cream-submit-btn">เข้าสู่ระบบ</button>
+      </form>
+      <div id="login-error" class="status-msg" style="color: #9e2a2b;"></div>
+    </div>
+  </div>
+
+  <div id="admin-view" class="container section admin-container hidden">
+    <div class="card admin-banner">
+      <div>
+        <span class="eyebrow">PAN SHOP ADMIN</span>
+        <h2 style="color: var(--gold-bright);">ระบบจัดการเว็บขายพานออนไลน์</h2>
+        <p class="muted small">เข้าสู่ระบบโดย: <strong id="logged-admin-email" style="color: var(--gold-bright);">-</strong></p>
+      </div>
+      <div class="admin-actions">
+        <button type="button" id="save-cloud-btn" class="btn-gold small-btn">บันทึกข้อมูลขึ้นระบบ</button>
+        <button type="button" id="logout-btn" class="danger-btn">ออกจากระบบ</button>
+      </div>
+    </div>
+
+    <div class="card admin-panel">
+      <h3>ข้อมูลหน้าร้าน</h3>
+      <div class="form-grid-2">
+        <div>
+          <label for="shop-name">ชื่อร้าน</label>
+          <input type="text" id="shop-name" />
+        </div>
+        <div>
+          <label for="shop-location">พื้นที่ / จังหวัด</label>
+          <input type="text" id="shop-location" />
+        </div>
+      </div>
+      <label for="shop-tagline">คำโปรยหลัก</label>
+      <input type="text" id="shop-tagline" />
+      <label for="shop-subtitle">คำอธิบายร้าน</label>
+      <textarea id="shop-subtitle" rows="2"></textarea>
+    </div>
+
+    <div class="card admin-panel">
+      <h3 id="pan-form-heading">เพิ่มรายการพานใหม่</h3>
+      <div class="form-grid-2">
+        <div>
+          <label for="pan-title">ชื่อพาน</label>
+          <input type="text" id="pan-title" placeholder="เช่น พานบายศรีปากชาม" />
+        </div>
+        <div>
+          <label for="pan-category">หมวดหมู่</label>
+          <select id="pan-category">
+            <option value="พานพิธีกรรม & ถวาย">พานพิธีกรรม & ถวาย</option>
+            <option value="พานไหว้ครู & งานสำคัญ">พานไหว้ครู & งานสำคัญ</option>
+            <option value="พานสั่งทำพิเศษ">พานสั่งทำพิเศษ</option>
+          </select>
+        </div>
+        <div>
+          <label for="pan-price">ราคา</label>
+          <input type="text" id="pan-price" placeholder="เช่น 1,200 บาท หรือ รอระบุ" />
+        </div>
+        <div>
+          <label for="pan-size">ขนาด</label>
+          <input type="text" id="pan-size" placeholder="เช่น ขนาด 8 นิ้ว" />
+        </div>
+        <div>
+          <label for="pan-status">สถานะ</label>
+          <select id="pan-status">
+            <option value="พร้อมจัดทำ">พร้อมจัดทำ</option>
+            <option value="รับสั่งล่วงหน้า">รับสั่งล่วงหน้า</option>
+            <option value="สินค้าหมดชั่วคราว">สินค้าหมดชั่วคราว</option>
+          </select>
+        </div>
+        <div>
+          <label for="pan-image">ลิงก์รูปภาพพาน (URL หรือ path รูป)</label>
+          <input type="text" id="pan-image" placeholder="เช่น images/pan-01.jpg" />
+        </div>
+      </div>
+      <label for="pan-detail">รายละเอียด</label>
+      <textarea id="pan-detail" rows="2" placeholder="รายละเอียดรูปแบบพาน พิธีกรรม หรือวัสดุ"></textarea>
+
+      <div class="admin-actions" style="margin-top: 14px;">
+        <button type="button" id="submit-pan-btn" class="btn-gold small-btn">+ เพิ่มรายการพาน</button>
+        <button type="button" id="cancel-edit-pan-btn" class="btn-outline-sm hidden">ยกเลิกแก้ไข</button>
+      </div>
+
+      <div class="manage-list" id="admin-pan-list"></div>
+    </div>
+
+    <div class="card admin-panel">
+      <h3>รายชื่อแอดมินและเบอร์โทรศัพท์ติดต่อ</h3>
+      <div class="form-grid-2">
+        <div>
+          <label for="contact-admin-name">ชื่อแอดมิน / แผนก</label>
+          <input type="text" id="contact-admin-name" placeholder="เช่น แอดมินรับออเดอร์" />
+        </div>
+        <div>
+          <label for="contact-admin-phone">เบอร์โทรศัพท์</label>
+          <input type="text" id="contact-admin-phone" placeholder="เช่น 08x-xxx-xxxx" />
+        </div>
+      </div>
+      <div style="margin-top: 14px;">
+        <button type="button" id="add-admin-contact-btn" class="btn-gold small-btn">+ เพิ่มเบอร์ติดต่อแอดมิน</button>
+      </div>
+      <div class="manage-list" id="admin-contact-manage-list"></div>
+      <div class="status-msg" id="status-msg"></div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import {
+      FIREBASE_CONFIG,
+      SITE_DOC_PATH,
+      ALLOWED_ADMIN_EMAILS,
+      isFirebaseConfigured
+    } from "./firebase-config.js";
+
+    const loginForm = document.getElementById("login-form");
+    const emailInput = document.getElementById("admin-email");
+    const passInput = document.getElementById("admin-pass");
+    const submitLoginBtn = document.getElementById("login-submit-btn");
+    const loginView = document.getElementById("login-view");
+    const adminView = document.getElementById("admin-view");
+    const loginError = document.getElementById("login-error");
+    const statusEl = document.getElementById("status-msg");
+    const loggedEmailEl = document.getElementById("logged-admin-email");
+
+    const panHeading = document.getElementById("pan-form-heading");
+    const submitPanBtn = document.getElementById("submit-pan-btn");
+    const cancelEditPanBtn = document.getElementById("cancel-edit-pan-btn");
+
+    let state = loadPanData();
+    let editingPanIndex = null;
+    let auth = null;
+    let db = null;
+
+    function esc(v) {
+      return String(v ?? "")
+        .split("&").join("&")
+        .split("<").join("<")
+        .split(">").join(">")
+        .split('"').join(" ")
+        .split("'").join("'");
+    }
+
+    function showPortal(loggedIn, emailText) {
+      document.body.classList.toggle("login-page-active", !loggedIn);
+      loginView.classList.toggle("hidden", loggedIn);
+      adminView.classList.toggle("hidden", !loggedIn);
+      if (loggedIn) {
+        loggedEmailEl.textContent = emailText || "";
+        fillForm();
+      }
+    }
+
+    function isAllowedEmail(email) {
+      if (!Array.isArray(ALLOWED_ADMIN_EMAILS) || ALLOWED_ADMIN_EMAILS.length === 0) return true;
+      const clean = (email || "").trim().toLowerCase();
+      return ALLOWED_ADMIN_EMAILS.some((e) => e.trim().toLowerCase() === clean);
+    }
+
+    if (!isFirebaseConfigured()) {
+      loginError.textContent = "กรุณาใส่ค่า Firebase Config ในไฟล์ firebase-config.js และเปิดผ่าน Live Server / Hosting ก่อนใช้งานครับ";
+    } else {
+      const app = initializeApp(FIREBASE_CONFIG);
+      auth = getAuth(app);
+      db = getFirestore(app);
+
+      onAuthStateChanged(auth, async (user) => {
+        if (user && isAllowedEmail(user.email)) {
+          try {
+            const snap = await getDoc(doc(db, SITE_DOC_PATH.collection, SITE_DOC_PATH.docId));
+            if (snap.exists()) {
+              state = { ...state, ...snap.data() };
+              savePanDataLocal(state);
+            }
+          } catch (err) {
+            console.warn("Load Firestore failed:", err);
+          }
+          loginError.textContent = "";
+          showPortal(true, user.email);
+        } else if (user) {
+          await signOut(auth);
+          loginError.textContent = "อีเมลนี้ไม่มีสิทธิ์เข้าใช้งานหน้าแอดมินครับ";
+          showPortal(false);
+        } else {
+          showPortal(false);
+        }
+      });
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!auth) {
+        loginError.textContent = "ยังไม่ได้ตั้งค่า firebase-config.js หรือเปิดไฟล์โดยไม่ผ่าน Live Server";
+        return;
+      }
+
+      const email = emailInput.value.trim();
+      const password = passInput.value;
+
+      if (!isAllowedEmail(email)) {
+        loginError.textContent = "อีเมลนี้ไม่ได้รับอนุญาตให้เข้าสู่ระบบผู้ดูแล";
+        return;
+      }
+
+      submitLoginBtn.disabled = true;
+      submitLoginBtn.textContent = "กำลังตรวจสอบสิทธิ์...";
+      loginError.textContent = "";
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        passInput.value = "";
+      } catch (err) {
+        if (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" || err.code === "auth/user-not-found") {
+          loginError.textContent = "อีเมลหรือรหัสผ่านไม่ถูกต้องครับ";
+        } else if (err.code === "auth/too-many-requests") {
+          loginError.textContent = "ลองเข้าสู่ระบบผิดหลายครั้ง กรุณารอสักครู่แล้วลองใหม่ครับ";
+        } else {
+          loginError.textContent = "เข้าสู่ระบบไม่สำเร็จ: " + (err.message || err.code);
+        }
+      } finally {
+        submitLoginBtn.disabled = false;
+        submitLoginBtn.textContent = "เข้าสู่ระบบ";
+      }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      if (auth) await signOut(auth);
+      showPortal(false);
+    });
+
+    function resetPanForm() {
+      editingPanIndex = null;
+      panHeading.textContent = "เพิ่มรายการพานใหม่";
+      submitPanBtn.textContent = "+ เพิ่มรายการพาน";
+      cancelEditPanBtn.classList.add("hidden");
+      ["pan-title", "pan-price", "pan-size", "pan-image", "pan-detail"].forEach((id) => {
+        document.getElementById(id).value = "";
+      });
+      document.getElementById("pan-status").value = "พร้อมจัดทำ";
+    }
+
+    cancelEditPanBtn.addEventListener("click", () => {
+      resetPanForm();
+      statusEl.textContent = "ยกเลิกการแก้ไขรายการพานแล้ว";
+    });
+
+    function fillForm() {
+      document.getElementById("shop-name").value = state.profile.name || "";
+      document.getElementById("shop-location").value = state.profile.location || "";
+      document.getElementById("shop-tagline").value = state.profile.tagline || "";
+      document.getElementById("shop-subtitle").value = state.profile.subtitle || "";
+      renderAllLists();
+    }
+
+    function renderAllLists() {
+      const panList = document.getElementById("admin-pan-list");
+      panList.innerHTML = (state.products || []).map((p, idx) =>
+        '<div class="manage-item">' +
+          '<div>' +
+            '<strong>' + esc(p.title) + '</strong>' +
+            '<div class="small muted">' + esc(p.category) + ' • ' + esc(p.size || "-") + ' • ' + esc(p.price || "รอระบุ") + ' • ' + esc(p.status || "") + '</div>' +
+          '</div>' +
+          '<div class="admin-actions">' +
+            '<button type="button" class="btn-outline-sm" data-edit-pan="' + idx + '">แก้ไข</button>' +
+            '<button type="button" class="danger-btn" data-del-pan="' + idx + '">ลบ</button>' +
+          '</div>' +
+        '</div>'
+      ).join("");
+
+      panList.onclick = (e) => {
+        const editBtn = e.target.closest("[data-edit-pan]");
+        if (editBtn) {
+          const idx = Number(editBtn.dataset.editPan);
+          const item = state.products[idx];
+          if (!item) return;
+          editingPanIndex = idx;
+          panHeading.textContent = "แก้ไขรายการพาน";
+          submitPanBtn.textContent = "บันทึกการแก้ไขพาน";
+          cancelEditPanBtn.classList.remove("hidden");
+          document.getElementById("pan-title").value = item.title || "";
+          document.getElementById("pan-category").value = item.category || "พานพิธีกรรม & ถวาย";
+          document.getElementById("pan-price").value = item.price || "";
+          document.getElementById("pan-size").value = item.size || "";
+          document.getElementById("pan-status").value = item.status || "พร้อมจัดทำ";
+          document.getElementById("pan-image").value = item.image || "";
+          document.getElementById("pan-detail").value = item.detail || "";
+          document.getElementById("pan-title").focus();
+          statusEl.textContent = "กำลังแก้ไข: " + item.title;
+          return;
+        }
+
+        const delBtn = e.target.closest("[data-del-pan]");
+        if (delBtn) {
+          const idx = Number(delBtn.dataset.delPan);
+          state.products.splice(idx, 1);
+          if (editingPanIndex === idx) resetPanForm();
+          savePanDataLocal(state);
+          renderAllLists();
+          statusEl.textContent = "ลบรายการพานแล้ว กด 'บันทึกข้อมูลขึ้นระบบ' เพื่ออัปเดตหน้าเว็บ";
+        }
+      };
+
+      const admList = document.getElementById("admin-contact-manage-list");
+      admList.innerHTML = (state.admins || []).map((a, idx) =>
+        '<div class="manage-item">' +
+          '<div>' +
+            '<strong>' + esc(a.name) + '</strong>' +
+            '<div class="small muted">' + esc(a.phone) + '</div>' +
+          '</div>' +
+          '<button type="button" class="danger-btn" data-del-adm="' + idx + '">ลบ</button>' +
+        '</div>'
+      ).join("");
+
+      admList.onclick = (e) => {
+        const btn = e.target.closest("[data-del-adm]");
+        if (!btn) return;
+        state.admins.splice(Number(btn.dataset.delAdm), 1);
+        savePanDataLocal(state);
+        renderAllLists();
+      };
+    }
+
+    submitPanBtn.addEventListener("click", () => {
+      const title = document.getElementById("pan-title").value.trim();
+      if (!title) {
+        statusEl.textContent = "กรุณากรอกชื่อพานก่อนครับ";
+        return;
+      }
+
+      const payload = {
+        id: editingPanIndex !== null && state.products[editingPanIndex]?.id
+          ? state.products[editingPanIndex].id
+          : "pan-" + Date.now(),
+        title,
+        category: document.getElementById("pan-category").value,
+        price: document.getElementById("pan-price").value.trim() || "รอระบุราคา",
+        size: document.getElementById("pan-size").value.trim() || "รอระบุขนาด",
+        status: document.getElementById("pan-status").value,
+        image: document.getElementById("pan-image").value.trim(),
+        detail: document.getElementById("pan-detail").value.trim()
+      };
+
+      if (editingPanIndex !== null && state.products[editingPanIndex]) {
+        state.products[editingPanIndex] = payload;
+        statusEl.textContent = "แก้ไขรายการพานแล้ว กด 'บันทึกข้อมูลขึ้นระบบ' เพื่ออัปเดตหน้าเว็บ";
+      } else {
+        state.products.unshift(payload);
+        statusEl.textContent = "เพิ่มรายการพานแล้ว กด 'บันทึกข้อมูลขึ้นระบบ' เพื่ออัปเดตหน้าเว็บ";
+      }
+
+      savePanDataLocal(state);
+      resetPanForm();
+      renderAllLists();
+    });
+
+    document.getElementById("add-admin-contact-btn").addEventListener("click", () => {
+      const name = document.getElementById("contact-admin-name").value.trim();
+      const phone = document.getElementById("contact-admin-phone").value.trim();
+      if (!name && !phone) return;
+      state.admins.push({ id: "adm-" + Date.now(), name: name || "แอดมิน", phone });
+      savePanDataLocal(state);
+      renderAllLists();
+      document.getElementById("contact-admin-name").value = "";
+      document.getElementById("contact-admin-phone").value = "";
+      statusEl.textContent = "เพิ่มเบอร์ติดต่อแอดมินแล้ว";
+    });
+
+    document.getElementById("save-cloud-btn").addEventListener("click", async () => {
+      state.profile.name = document.getElementById("shop-name").value.trim() || "เรือนพานมงคล";
+      state.profile.location = document.getElementById("shop-location").value.trim();
+      state.profile.tagline = document.getElementById("shop-tagline").value.trim();
+      state.profile.subtitle = document.getElementById("shop-subtitle").value.trim();
+      savePanDataLocal(state);
+
+      if (!db || !auth?.currentUser) {
+        statusEl.textContent = "ยังไม่ได้เข้าสู่ระบบ Firebase Auth ไม่สามารถบันทึกลงคลาวด์ได้";
+        return;
+      }
+
+      try {
+        await setDoc(doc(db, SITE_DOC_PATH.collection, SITE_DOC_PATH.docId), state, { merge: true });
+        statusEl.textContent = "บันทึกข้อมูลขึ้น Firestore สำเร็จแล้ว หน้าเว็บลูกค้าจะอัปเดตทันที";
+      } catch (err) {
+        statusEl.textContent = "บันทึกไม่สำเร็จ (ตรวจสอบ Firestore Rules): " + (err.message || err.code);
+      }
+    });
+  </script>
+</body>
+</html>
