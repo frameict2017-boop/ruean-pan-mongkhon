@@ -1,10 +1,10 @@
 export const FIREBASE_CONFIG = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_AUTH_DOMAIN",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSy...", // <--- ใส่ค่าจริงจาก Firebase Console
+  authDomain: "ชื่อโปรเจกต์.firebaseapp.com",
+  projectId: "ชื่อโปรเจกต์",
+  storageBucket: "ชื่อโปรเจกต์.firebasestorage.app",
+  messagingSenderId: "ตัวเลข...",
+  appId: "1:ตัวเลข:web:..."
 };
 
 export const SITE_DOC_PATH = {
@@ -12,9 +12,8 @@ export const SITE_DOC_PATH = {
   docId: "main"
 };
 
-// ระบุอีเมลแอดมินที่อนุญาตให้เข้าใช้งานหน้าจัดการ
 export const ALLOWED_ADMIN_EMAILS = [
-  "admin@example.com"
+  "frame.ict.2017@gmail.com"
 ];
 
 export function isFirebaseConfigured() {
