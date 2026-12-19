@@ -2,7 +2,7 @@ const PAN_STORAGE_KEY = "PAN_SHOP_SITE_DATA";
 
 const DEFAULT_PAN_DATA = {
   profile: {
-    name: "เรือนพานมงคล",
+    name: "วรุณ พานทองเหลือง",
     tagline: "พานพิธีกรรม พานไหว้ครู และพานสั่งทำตามวาระ",
     subtitle: "โครงเว็บขายพานออนไลน์ทำไว้รอลงข้อมูลจริง โทนน้ำเงินหรู น้ำตาลไม้สัก และทองคำ",
     location: "จังหวัดหนองคาย",
