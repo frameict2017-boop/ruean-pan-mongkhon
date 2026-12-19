@@ -8,6 +8,42 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@500;600;700&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <style>
+    .multi-img-preview {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .multi-img-thumb {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: #0e1f3b;
+      aspect-ratio: 4 / 3;
+    }
+    .multi-img-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .multi-img-remove {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(15, 10, 8, 0.85);
+      color: #ffd0d0;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+    }
+  </style>
 </head>
 <body class="login-page-active">
   <div id="login-view" class="login-wrapper">
@@ -94,11 +130,18 @@
             <option value="สินค้าหมดชั่วคราว">สินค้าหมดชั่วคราว</option>
           </select>
         </div>
-        <div style="grid-column: 1 / -1;">
-          <label for="pan-image">ลิงก์รูปภาพพาน (URL หรือ path รูป)</label>
-          <input type="text" id="pan-image" placeholder="เช่น images/pan-01.jpg" />
+        <div>
+          <label for="pan-images-url">ลิงก์รูปภาพพานหลายรูป (คั่นด้วยจุลภาคหรือขึ้นบรรทัดใหม่)</label>
+          <input type="text" id="pan-images-url" placeholder="เช่น images/pan-01.jpg, images/pan-02.jpg" />
+        </div>
+        <div>
+          <label for="pan-images-file">เลือกรูปภาพจากเครื่อง (เลือกได้หลายรูป • แนะนำใช้ลิงก์รูปถ้าลงจำนวนมาก)</label>
+          <input type="file" id="pan-images-file" accept="image/*" multiple />
         </div>
       </div>
+
+      <div class="multi-img-preview" id="pan-image-preview"></div>
+
       <label for="pan-detail">รายละเอียด</label>
       <textarea id="pan-detail" rows="2" placeholder="รายละเอียดรูปแบบพาน พิธีกรรม หรือวัสดุ"></textarea>
 
@@ -189,7 +232,10 @@
       getFirestore,
       doc,
       getDoc,
-      setDoc
+      setDoc,
+      collection,
+      getDocs,
+      deleteDoc
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
     import {
       FIREBASE_CONFIG,
@@ -197,6 +243,9 @@
       ALLOWED_ADMIN_EMAILS,
       isFirebaseConfigured
     } from "./firebase-config.js";
+
+    const PRODUCTS_COLLECTION = "panProducts";
+    const MAX_DOC_BYTES = 900000;
 
     const loginForm = document.getElementById("login-form");
     const emailInput = document.getElementById("admin-email");
@@ -211,6 +260,9 @@
     const panHeading = document.getElementById("pan-form-heading");
     const submitPanBtn = document.getElementById("submit-pan-btn");
     const cancelEditPanBtn = document.getElementById("cancel-edit-pan-btn");
+    const panImagesUrlInput = document.getElementById("pan-images-url");
+    const panImagesFileInput = document.getElementById("pan-images-file");
+    const panImagePreview = document.getElementById("pan-image-preview");
 
     const channelHeading = document.getElementById("channel-form-heading");
     const submitChannelBtn = document.getElementById("submit-channel-btn");
@@ -218,8 +270,10 @@
     const channelQrFileInput = document.getElementById("channel-qr-file");
 
     let state = loadPanData();
+    let deletedProductIds = new Set();
     let editingPanIndex = null;
     let editingChannelIndex = null;
+    let draftPanImages = [];
     let uploadedQrDataUrl = "";
     let auth = null;
     let db = null;
@@ -231,6 +285,16 @@
         .split(">").join(">")
         .split('"').join(" ")
         .split("'").join("'");
+    }
+
+    function toStock(val) {
+      if (typeof normalizeStock === "function") return normalizeStock(val);
+      const n = Number(val);
+      return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+    }
+
+    function approxBytes(obj) {
+      return new TextEncoder().encode(JSON.stringify(obj)).length;
     }
 
     function showPortal(loggedIn, emailText) {
@@ -249,7 +313,7 @@
       return ALLOWED_ADMIN_EMAILS.some((e) => e.trim().toLowerCase() === clean);
     }
 
-    function compressQrFile(file, maxSize = 420) {
+    function compressImageFile(file, maxSize = 480, quality = 0.72, bgColor = null) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -260,10 +324,12 @@
             canvas.width = Math.max(1, Math.round(img.width * scale));
             canvas.height = Math.max(1, Math.round(img.height * scale));
             const ctx = canvas.getContext("2d");
-            ctx.fillStyle = "#ffffff";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            if (bgColor) {
+              ctx.fillStyle = bgColor;
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL("image/jpeg", 0.82));
+            resolve(canvas.toDataURL("image/jpeg", quality));
           };
           img.onerror = reject;
           img.src = reader.result;
@@ -273,6 +339,52 @@
       });
     }
 
+    function parseUrlList(raw) {
+      return String(raw || "")
+        .split(/[\n,]+/)
+        .map((s) => s.trim())
+        .filter((s) => s && !s.startsWith("["));
+    }
+
+    function renderPanImagePreview() {
+      const urlImages = parseUrlList(panImagesUrlInput.value);
+      const all = [...draftPanImages, ...urlImages.filter((u) => !draftPanImages.includes(u))];
+      panImagePreview.innerHTML = all.map((src, i) =>
+        '<div class="multi-img-thumb">' +
+          '<img src="' + esc(src) + '" alt="รูปพาน ' + (i + 1) + '" />' +
+          '<button type="button" class="multi-img-remove" data-rm-img="' + esc(src) + '" title="ลบรูป">×</button>' +
+        '</div>'
+      ).join("");
+    }
+
+    panImagesUrlInput.addEventListener("input", renderPanImagePreview);
+
+    panImagePreview.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-rm-img]");
+      if (!btn) return;
+      const target = btn.dataset.rmImg;
+      draftPanImages = draftPanImages.filter((src) => src !== target);
+      const remainingUrls = parseUrlList(panImagesUrlInput.value).filter((src) => src !== target);
+      panImagesUrlInput.value = remainingUrls.join(", ");
+      renderPanImagePreview();
+    });
+
+    panImagesFileInput.addEventListener("change", async () => {
+      const files = Array.from(panImagesFileInput.files || []);
+      if (!files.length) return;
+      try {
+        for (const file of files) {
+          const dataUrl = await compressImageFile(file, 480, 0.72);
+          draftPanImages.push(dataUrl);
+        }
+        panImagesFileInput.value = "";
+        renderPanImagePreview();
+        statusEl.textContent = "เพิ่มรูปพานจากเครื่อง " + files.length + " รูปแล้ว (หากลงหลายสิบชิ้นแนะนำใส่เป็นลิงก์รูปแทน)";
+      } catch {
+        statusEl.textContent = "อ่านไฟล์รูปพานบางรูปไม่สำเร็จ กรุณาลองใหม่ครับ";
+      }
+    });
+
     channelQrFileInput.addEventListener("change", async () => {
       const file = channelQrFileInput.files?.[0];
       if (!file) {
@@ -280,7 +392,7 @@
         return;
       }
       try {
-        uploadedQrDataUrl = await compressQrFile(file);
+        uploadedQrDataUrl = await compressImageFile(file, 360, 0.75, "#ffffff");
         document.getElementById("channel-qr-url").value = "[อัปโหลดรูป QR จากเครื่องแล้ว]";
         statusEl.textContent = "เตรียมรูป QR สแกนพร้อมบันทึกแล้ว";
       } catch {
@@ -288,6 +400,35 @@
         statusEl.textContent = "อ่านไฟล์รูป QR ไม่สำเร็จ กรุณาลองใหม่ครับ";
       }
     });
+
+    async function loadCloudState() {
+      const snap = await getDoc(doc(db, SITE_DOC_PATH.collection, SITE_DOC_PATH.docId));
+      const cloudData = snap.exists() ? snap.data() : {};
+      let products = [];
+
+      try {
+        const prodSnap = await getDocs(collection(db, PRODUCTS_COLLECTION));
+        if (!prodSnap.empty) {
+          products = prodSnap.docs
+            .map((d) => ({ id: d.id, ...d.data(), stock: toStock(d.data()?.stock) }))
+            .sort((a, b) => Number(b.orderIndex ?? 0) - Number(a.orderIndex ?? 0));
+        }
+      } catch (err) {
+        console.warn("Load panProducts failed:", err);
+      }
+
+      if (!products.length && Array.isArray(cloudData.products)) {
+        products = cloudData.products.map((p) => ({ ...p, stock: toStock(p?.stock) }));
+      }
+
+      state = {
+        ...state,
+        ...cloudData,
+        products: products.length ? products : state.products
+      };
+      deletedProductIds.clear();
+      savePanDataLocal(state);
+    }
 
     if (!isFirebaseConfigured()) {
       loginError.textContent = "กรุณาใส่ค่า Firebase Config จริงในไฟล์ firebase-config.js ก่อนใช้งานครับ";
@@ -300,18 +441,7 @@
       onAuthStateChanged(auth, async (user) => {
         if (user && isAllowedEmail(user.email)) {
           try {
-            const snap = await getDoc(doc(db, SITE_DOC_PATH.collection, SITE_DOC_PATH.docId));
-            if (snap.exists()) {
-              const cloudData = snap.data();
-              state = {
-                ...state,
-                ...cloudData,
-                products: Array.isArray(cloudData.products)
-                  ? cloudData.products.map((p) => ({ ...p, stock: normalizeStock(p?.stock) }))
-                  : state.products
-              };
-              savePanDataLocal(state);
-            }
+            await loadCloudState();
           } catch (err) {
             console.warn("Load Firestore failed:", err);
           }
@@ -375,14 +505,17 @@
 
     function resetPanForm() {
       editingPanIndex = null;
+      draftPanImages = [];
       panHeading.textContent = "เพิ่มรายการพานใหม่";
       submitPanBtn.textContent = "+ เพิ่มรายการพาน";
       cancelEditPanBtn.classList.add("hidden");
-      ["pan-title", "pan-price", "pan-size", "pan-image", "pan-detail"].forEach((id) => {
+      ["pan-title", "pan-price", "pan-size", "pan-images-url", "pan-detail"].forEach((id) => {
         document.getElementById(id).value = "";
       });
+      panImagesFileInput.value = "";
       document.getElementById("pan-stock").value = "1";
       document.getElementById("pan-status").value = "พร้อมจัดทำ";
+      renderPanImagePreview();
     }
 
     cancelEditPanBtn.addEventListener("click", () => {
@@ -413,20 +546,23 @@
       document.getElementById("shop-location").value = state.profile.location || "";
       document.getElementById("shop-tagline").value = state.profile.tagline || "";
       document.getElementById("shop-subtitle").value = state.profile.subtitle || "";
+      renderPanImagePreview();
       renderAllLists();
     }
 
     function renderAllLists() {
       const panList = document.getElementById("admin-pan-list");
       panList.innerHTML = (state.products || []).map((p, idx) => {
-        const stock = normalizeStock(p.stock);
+        const stock = toStock(p.stock);
+        const imgs = Array.isArray(p.images) && p.images.length ? p.images : (p.image ? [p.image] : []);
         return (
           '<div class="manage-item">' +
             '<div>' +
-              '<strong>' + esc(p.title) + '</strong>' +
+              '<strong>' + (idx + 1) + '. ' + esc(p.title) + '</strong>' +
               '<div class="small muted">' +
                 esc(p.category) + ' • ' + esc(p.size || "-") + ' • ' + esc(p.price || "รอระบุ") +
-                ' • <strong style="color: var(--gold-bright);">เหลือ ' + stock + ' ชิ้น</strong> • ' + esc(p.status || "") +
+                ' • <strong style="color: var(--gold-bright);">เหลือ ' + stock + ' ชิ้น</strong> • ' +
+                imgs.length + ' รูป • ' + esc(p.status || "") +
               '</div>' +
             '</div>' +
             '<div class="admin-actions">' +
@@ -446,7 +582,7 @@
           const delta = Number(stockBtn.dataset.stockDelta);
           const item = state.products[idx];
           if (!item) return;
-          const nextStock = normalizeStock(normalizeStock(item.stock) + delta);
+          const nextStock = toStock(toStock(item.stock) + delta);
           item.stock = nextStock;
           if (nextStock === 0) {
             item.status = "สินค้าหมดชั่วคราว";
@@ -455,7 +591,7 @@
           }
           savePanDataLocal(state);
           renderAllLists();
-          statusEl.textContent = "อัปเดตสต็อก " + item.title + " เป็น " + nextStock + " ชิ้นแล้ว กด 'บันทึกข้อมูลขึ้นระบบ' เพื่อซิงก์หน้าเว็บ";
+          statusEl.textContent = "อัปเดตสต็อก " + item.title + " เป็น " + nextStock + " ชิ้นแล้ว กด 'บันทึกข้อมูลขึ้นระบบ'";
           return;
         }
 
@@ -465,6 +601,10 @@
           const item = state.products[idx];
           if (!item) return;
           editingPanIndex = idx;
+          const existingImgs = Array.isArray(item.images) && item.images.length
+            ? item.images
+            : (item.image ? [item.image] : []);
+          draftPanImages = [...existingImgs];
           panHeading.textContent = "แก้ไขรายการพาน";
           submitPanBtn.textContent = "บันทึกการแก้ไขพาน";
           cancelEditPanBtn.classList.remove("hidden");
@@ -472,10 +612,11 @@
           document.getElementById("pan-category").value = item.category || "พานพิธีกรรม & ถวาย";
           document.getElementById("pan-price").value = item.price || "";
           document.getElementById("pan-size").value = item.size || "";
-          document.getElementById("pan-stock").value = String(normalizeStock(item.stock));
+          document.getElementById("pan-stock").value = String(toStock(item.stock));
           document.getElementById("pan-status").value = item.status || "พร้อมจัดทำ";
-          document.getElementById("pan-image").value = item.image || "";
+          panImagesUrlInput.value = existingImgs.filter((u) => !u.startsWith("data:")).join(", ");
           document.getElementById("pan-detail").value = item.detail || "";
+          renderPanImagePreview();
           document.getElementById("pan-title").focus();
           statusEl.textContent = "กำลังแก้ไข: " + item.title;
           return;
@@ -484,7 +625,8 @@
         const delBtn = e.target.closest("[data-del-pan]");
         if (delBtn) {
           const idx = Number(delBtn.dataset.delPan);
-          state.products.splice(idx, 1);
+          const removed = state.products.splice(idx, 1)[0];
+          if (removed?.id) deletedProductIds.add(removed.id);
           if (editingPanIndex === idx) resetPanForm();
           savePanDataLocal(state);
           renderAllLists();
@@ -571,21 +713,28 @@
         return;
       }
 
-      const stock = normalizeStock(document.getElementById("pan-stock").value);
+      const urlList = parseUrlList(panImagesUrlInput.value);
+      const images = [...draftPanImages, ...urlList.filter((u) => !draftPanImages.includes(u))];
+      const stock = toStock(document.getElementById("pan-stock").value);
       let status = document.getElementById("pan-status").value;
       if (stock === 0) status = "สินค้าหมดชั่วคราว";
 
+      const id = editingPanIndex !== null && state.products[editingPanIndex]?.id
+        ? state.products[editingPanIndex].id
+        : "pan-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+
+      deletedProductIds.delete(id);
+
       const payload = {
-        id: editingPanIndex !== null && state.products[editingPanIndex]?.id
-          ? state.products[editingPanIndex].id
-          : "pan-" + Date.now(),
+        id,
         title,
         category: document.getElementById("pan-category").value,
         price: document.getElementById("pan-price").value.trim() || "รอระบุราคา",
         size: document.getElementById("pan-size").value.trim() || "รอระบุขนาด",
         stock,
         status,
-        image: document.getElementById("pan-image").value.trim(),
+        image: images[0] || "",
+        images,
         detail: document.getElementById("pan-detail").value.trim()
       };
 
@@ -664,7 +813,16 @@
       state.profile.location = document.getElementById("shop-location").value.trim();
       state.profile.tagline = document.getElementById("shop-tagline").value.trim();
       state.profile.subtitle = document.getElementById("shop-subtitle").value.trim();
-      state.products = (state.products || []).map((p) => ({ ...p, stock: normalizeStock(p?.stock) }));
+      state.products = (state.products || []).map((p) => {
+        const imgs = Array.isArray(p.images) && p.images.length ? p.images : (p.image ? [p.image] : []);
+        return {
+          ...p,
+          id: p.id || ("pan-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6)),
+          stock: toStock(p?.stock),
+          images: imgs,
+          image: imgs[0] || ""
+        };
+      });
       savePanDataLocal(state);
 
       if (!db || !auth?.currentUser) {
@@ -673,10 +831,36 @@
       }
 
       try {
-        await setDoc(doc(db, SITE_DOC_PATH.collection, SITE_DOC_PATH.docId), state, { merge: true });
-        statusEl.textContent = "บันทึกข้อมูลขึ้น Firestore สำเร็จแล้ว หน้าเว็บลูกค้าจะอัปเดตทันที";
+        const total = state.products.length;
+        for (let i = 0; i < total; i++) {
+          const item = state.products[i];
+          const itemDoc = { ...item, orderIndex: total - i };
+          if (approxBytes(itemDoc) > MAX_DOC_BYTES) {
+            throw new Error("รายการ '" + item.title + "' มีขนาดรูปใหญ่เกินลิมิต Firestore (กรุณาลดจำนวนรูปอัปโหลดหรือใช้ลิงก์รูปแทน)");
+          }
+          await setDoc(doc(db, PRODUCTS_COLLECTION, item.id), itemDoc, { merge: true });
+        }
+
+        for (const id of deletedProductIds) {
+          await deleteDoc(doc(db, PRODUCTS_COLLECTION, id)).catch(() => {});
+        }
+        deletedProductIds.clear();
+
+        const metaDoc = {
+          profile: state.profile,
+          categories: state.categories,
+          admins: state.admins,
+          channels: state.channels,
+          products: []
+        };
+        if (approxBytes(metaDoc) > MAX_DOC_BYTES) {
+          throw new Error("ข้อมูลร้าน/QR มีขนาดใหญ่เกินลิมิต Firestore กรุณาใช้ลิงก์รูป QR แทนการอัปโหลด");
+        }
+        await setDoc(doc(db, SITE_DOC_PATH.collection, SITE_DOC_PATH.docId), metaDoc, { merge: true });
+
+        statusEl.textContent = "บันทึกข้อมูลขึ้นระบบสำเร็จแล้ว (" + total + " รายการพาน ไม่จำกัดจำนวน)";
       } catch (err) {
-        statusEl.textContent = "บันทึกไม่สำเร็จ (ตรวจสอบ Firestore Rules หรือขนาดรูป QR): " + (err.message || err.code);
+        statusEl.textContent = "บันทึกไม่สำเร็จ: " + (err.message || err.code);
       }
     });
   </script>
