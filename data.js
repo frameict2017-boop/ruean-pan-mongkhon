@@ -23,6 +23,7 @@ const DEFAULT_PAN_DATA = {
       title: "พานถวายเครื่องสักการะ (ร่างรอข้อมูลจริง)",
       price: "รอระบุราคา",
       size: "รอระบุขนาด",
+      stock: 5,
       detail: "รายละเอียดพานสำหรับพิธีกรรมและถวาย รอใส่ข้อมูลและรูปภาพจริง",
       image: ""
     },
@@ -33,6 +34,7 @@ const DEFAULT_PAN_DATA = {
       title: "พานพิธีสำคัญ / พานรับไหว้ (ร่างรอข้อมูลจริง)",
       price: "รอระบุราคา",
       size: "รอระบุขนาด",
+      stock: 3,
       detail: "รายละเอียดรูปแบบการจัดพาน รอใส่ข้อมูลและรูปภาพจริง",
       image: ""
     }
@@ -64,11 +66,21 @@ const DEFAULT_PAN_DATA = {
   ]
 };
 
+function normalizeStock(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.floor(n);
+}
+
 function loadPanData() {
   try {
     const raw = localStorage.getItem(PAN_STORAGE_KEY);
     if (!raw) return structuredClone(DEFAULT_PAN_DATA);
     const parsed = JSON.parse(raw);
+    const products = Array.isArray(parsed.products)
+      ? parsed.products.map((p) => ({ ...p, stock: normalizeStock(p?.stock) }))
+      : DEFAULT_PAN_DATA.products;
+
     return {
       ...DEFAULT_PAN_DATA,
       ...parsed,
@@ -76,7 +88,7 @@ function loadPanData() {
       categories: Array.isArray(parsed.categories) && parsed.categories.length
         ? parsed.categories
         : DEFAULT_PAN_DATA.categories,
-      products: Array.isArray(parsed.products) ? parsed.products : DEFAULT_PAN_DATA.products,
+      products,
       admins: Array.isArray(parsed.admins) ? parsed.admins : DEFAULT_PAN_DATA.admins,
       channels: Array.isArray(parsed.channels) ? parsed.channels : DEFAULT_PAN_DATA.channels
     };

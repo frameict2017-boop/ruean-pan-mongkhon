@@ -83,6 +83,10 @@
           <input type="text" id="pan-size" placeholder="เช่น ขนาด 8 นิ้ว" />
         </div>
         <div>
+          <label for="pan-stock">จำนวนคงเหลือ (ชิ้น)</label>
+          <input type="number" id="pan-stock" min="0" step="1" value="1" />
+        </div>
+        <div>
           <label for="pan-status">สถานะ</label>
           <select id="pan-status">
             <option value="พร้อมจัดทำ">พร้อมจัดทำ</option>
@@ -90,7 +94,7 @@
             <option value="สินค้าหมดชั่วคราว">สินค้าหมดชั่วคราว</option>
           </select>
         </div>
-        <div>
+        <div style="grid-column: 1 / -1;">
           <label for="pan-image">ลิงก์รูปภาพพาน (URL หรือ path รูป)</label>
           <input type="text" id="pan-image" placeholder="เช่น images/pan-01.jpg" />
         </div>
@@ -298,7 +302,14 @@
           try {
             const snap = await getDoc(doc(db, SITE_DOC_PATH.collection, SITE_DOC_PATH.docId));
             if (snap.exists()) {
-              state = { ...state, ...snap.data() };
+              const cloudData = snap.data();
+              state = {
+                ...state,
+                ...cloudData,
+                products: Array.isArray(cloudData.products)
+                  ? cloudData.products.map((p) => ({ ...p, stock: normalizeStock(p?.stock) }))
+                  : state.products
+              };
               savePanDataLocal(state);
             }
           } catch (err) {
@@ -370,6 +381,7 @@
       ["pan-title", "pan-price", "pan-size", "pan-image", "pan-detail"].forEach((id) => {
         document.getElementById(id).value = "";
       });
+      document.getElementById("pan-stock").value = "1";
       document.getElementById("pan-status").value = "พร้อมจัดทำ";
     }
 
@@ -406,20 +418,47 @@
 
     function renderAllLists() {
       const panList = document.getElementById("admin-pan-list");
-      panList.innerHTML = (state.products || []).map((p, idx) =>
-        '<div class="manage-item">' +
-          '<div>' +
-            '<strong>' + esc(p.title) + '</strong>' +
-            '<div class="small muted">' + esc(p.category) + ' • ' + esc(p.size || "-") + ' • ' + esc(p.price || "รอระบุ") + ' • ' + esc(p.status || "") + '</div>' +
-          '</div>' +
-          '<div class="admin-actions">' +
-            '<button type="button" class="btn-outline-sm" data-edit-pan="' + idx + '">แก้ไข</button>' +
-            '<button type="button" class="danger-btn" data-del-pan="' + idx + '">ลบ</button>' +
-          '</div>' +
-        '</div>'
-      ).join("");
+      panList.innerHTML = (state.products || []).map((p, idx) => {
+        const stock = normalizeStock(p.stock);
+        return (
+          '<div class="manage-item">' +
+            '<div>' +
+              '<strong>' + esc(p.title) + '</strong>' +
+              '<div class="small muted">' +
+                esc(p.category) + ' • ' + esc(p.size || "-") + ' • ' + esc(p.price || "รอระบุ") +
+                ' • <strong style="color: var(--gold-bright);">เหลือ ' + stock + ' ชิ้น</strong> • ' + esc(p.status || "") +
+              '</div>' +
+            '</div>' +
+            '<div class="admin-actions">' +
+              '<button type="button" class="btn-outline-sm" data-stock-delta="-1" data-idx="' + idx + '">-1</button>' +
+              '<button type="button" class="btn-outline-sm" data-stock-delta="1" data-idx="' + idx + '">+1</button>' +
+              '<button type="button" class="btn-outline-sm" data-edit-pan="' + idx + '">แก้ไข</button>' +
+              '<button type="button" class="danger-btn" data-del-pan="' + idx + '">ลบ</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
 
       panList.onclick = (e) => {
+        const stockBtn = e.target.closest("[data-stock-delta]");
+        if (stockBtn) {
+          const idx = Number(stockBtn.dataset.idx);
+          const delta = Number(stockBtn.dataset.stockDelta);
+          const item = state.products[idx];
+          if (!item) return;
+          const nextStock = normalizeStock(normalizeStock(item.stock) + delta);
+          item.stock = nextStock;
+          if (nextStock === 0) {
+            item.status = "สินค้าหมดชั่วคราว";
+          } else if (item.status === "สินค้าหมดชั่วคราว") {
+            item.status = "พร้อมจัดทำ";
+          }
+          savePanDataLocal(state);
+          renderAllLists();
+          statusEl.textContent = "อัปเดตสต็อก " + item.title + " เป็น " + nextStock + " ชิ้นแล้ว กด 'บันทึกข้อมูลขึ้นระบบ' เพื่อซิงก์หน้าเว็บ";
+          return;
+        }
+
         const editBtn = e.target.closest("[data-edit-pan]");
         if (editBtn) {
           const idx = Number(editBtn.dataset.editPan);
@@ -433,6 +472,7 @@
           document.getElementById("pan-category").value = item.category || "พานพิธีกรรม & ถวาย";
           document.getElementById("pan-price").value = item.price || "";
           document.getElementById("pan-size").value = item.size || "";
+          document.getElementById("pan-stock").value = String(normalizeStock(item.stock));
           document.getElementById("pan-status").value = item.status || "พร้อมจัดทำ";
           document.getElementById("pan-image").value = item.image || "";
           document.getElementById("pan-detail").value = item.detail || "";
@@ -531,6 +571,10 @@
         return;
       }
 
+      const stock = normalizeStock(document.getElementById("pan-stock").value);
+      let status = document.getElementById("pan-status").value;
+      if (stock === 0) status = "สินค้าหมดชั่วคราว";
+
       const payload = {
         id: editingPanIndex !== null && state.products[editingPanIndex]?.id
           ? state.products[editingPanIndex].id
@@ -539,7 +583,8 @@
         category: document.getElementById("pan-category").value,
         price: document.getElementById("pan-price").value.trim() || "รอระบุราคา",
         size: document.getElementById("pan-size").value.trim() || "รอระบุขนาด",
-        status: document.getElementById("pan-status").value,
+        stock,
+        status,
         image: document.getElementById("pan-image").value.trim(),
         detail: document.getElementById("pan-detail").value.trim()
       };
@@ -619,6 +664,7 @@
       state.profile.location = document.getElementById("shop-location").value.trim();
       state.profile.tagline = document.getElementById("shop-tagline").value.trim();
       state.profile.subtitle = document.getElementById("shop-subtitle").value.trim();
+      state.products = (state.products || []).map((p) => ({ ...p, stock: normalizeStock(p?.stock) }));
       savePanDataLocal(state);
 
       if (!db || !auth?.currentUser) {
