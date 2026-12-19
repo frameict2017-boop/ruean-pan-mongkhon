@@ -3,56 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>วรุณ พานทองเหลือง | พานพิธีกรรม พานไหว้ครู และพานสั่งทำ จังหวัดหนองคาย (เครือข่ายอาจารย์แพน เทพมงคล)</title>
-
-  <!-- SEO Meta Tags -->
+  <title>วรุณ พานทองเหลือง | พานพิธีกรรมและพานมงคล</title>
   <meta
     name="description"
-    content="วรุณ พานทองเหลือง ศูนย์รวมพานพิธีกรรม พานถวายเครื่องสักการะ พานไหว้ครู และพานสั่งทำตามวาระ จังหวัดหนองคาย เชื่อมโยงสายงานพิธีกรรมและเพจอาจารย์แพน เทพมงคล ค้นหาง่าย สั่งทำครบวงจร"
+    content="วรุณ พานทองเหลือง ศูนย์รวมพานพิธีกรรม พานถวายเครื่องสักการะ พานไหว้ครู และพานสั่งทำตามวาระ จังหวัดหนองคาย เชื่อมโยงสายงานพิธีกรรมและเพจอาจารย์แพน เทพมงคล"
   />
   <meta
     name="keywords"
-    content="วรุณ พานทองเหลือง, พานพิธีกรรม, พานถวายเครื่องสักการะ, พานไหว้ครู, พานสั่งทำ, พานมงคล หนองคาย, อาจารย์แพน, อาจารย์แพน เทพมงคล, เพจอาจารย์แพน, พานบวงสรวง, พานพิธี"
+    content="วรุณ พานทองเหลือง, เรือนพานมงคล, พานพิธีกรรม, พานถวายเครื่องสักการะ, พานไหว้ครู, พานสั่งทำ, พานมงคล หนองคาย, อาจารย์แพน, อาจารย์แพน เทพมงคล"
   />
-  <meta name="author" content="เรือนพานมงคล" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
-  <meta name="googlebot" content="index, follow" />
-
-  <!-- Open Graph / Social Sharing -->
-  <meta property="og:type" content="website" />
-  <meta property="og:locale" content="th_TH" />
-  <meta property="og:site_name" content="วรุณ พานทองเหลือง" />
-  <meta
-    property="og:title"
-    content="วรุณ พานทองเหลือง | พานพิธีกรรม พานไหว้ครู และพานสั่งทำ (อาจารย์แพน เทพมงคล)"
-  />
-  <meta
-    property="og:description"
-    content="เลือกดูรายการพานพิธีกรรม พานถวาย พานไหว้ครู และพานสั่งทำตามวาระ จังหวัดหนองคาย พร้อมช่องทางติดต่อแอดมินโดยตรง"
-  />
-
-  <!-- JSON-LD Structured Data for Search Engines -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Store",
-    "name": "วรุณ พานทองเหลือง",
-    "alternateName": [
-      "พานมงคล หนองคาย",
-      "วรุณ พานทองเหลือง อาจารย์แพน เทพมงคล",
-      "ร้านพานพิธีกรรม อาจารย์แพน"
-    ],
-    "description": "บริการจัดทำและจำหน่ายพานพิธีกรรม พานถวายเครื่องสักการะ พานไหว้ครู และพานสั่งทำตามวาระ จังหวัดหนองคาย เชื่อมโยงเพจอาจารย์แพน เทพมงคล",
-    "address": {
-      "@type": "PostalAddress",
-      "addressLocality": "หนองคาย",
-      "addressRegion": "หนองคาย",
-      "addressCountry": "TH"
-    },
-    "areaServed": "TH"
-  }
-  </script>
-
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@500;600;700&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet" />
@@ -94,8 +54,46 @@
       flex-direction: column;
       gap: 14px;
     }
+    .channel-grid {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .channel-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: 100%;
+    }
+    .channel-qr-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 220px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: #0e1f3b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+    }
+    .channel-qr-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #ffffff;
+      cursor: zoom-in;
+      display: block;
+    }
     .seo-note-card {
       margin-top: 24px;
+    }
+    @media (max-width: 900px) {
+      .channel-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
   </style>
 </head>
@@ -122,7 +120,7 @@
       <div class="container hero-grid">
         <div>
           <div class="badge-row">
-            <span class="verified-badge">✦ พานพิธีกรรม • พานมงคล • พานสั่งทำ • วรุณ พานทองเหลือง</span>
+            <span class="verified-badge">✦ พานพิธีกรรม • พานมงคล • พานสั่งทำ • อาจารย์แพน เทพมงคล</span>
           </div>
           <h1 id="hero-name">วรุณ พานทองเหลือง</h1>
           <p class="hero-tagline" id="hero-tagline"></p>
@@ -163,13 +161,15 @@
           <h2>ช่องทางการติดต่อ</h2>
         </div>
         <p class="muted" id="order-note" style="margin-bottom: 18px;"></p>
+
         <div class="contact-stack" id="admin-contact-list"></div>
+        <div class="channel-grid" id="channel-list"></div>
 
         <div class="card seo-note-card">
-          <h3 style="color: var(--gold-bright); margin-bottom: 8px;">เกี่ยวกับ วรุณ พานทองเหลือง</h3>
+          <h3 style="color: var(--gold-bright); margin-bottom: 8px;">เกี่ยวกับวรุณ พานทองเหลือง</h3>
           <p class="muted small">
-            วรุณ พานทองเหลือง พานถวายเครื่องสักการะ พานไหว้ครู และพานสั่งทำ
-          
+            วรุณ พานทองเหลือง พานถวายเครื่องสักการะ พานไหว้ครู และพานสั่งทำตามวาระในจังหวัดหนองคาย
+            
           </p>
         </div>
       </div>
@@ -186,7 +186,7 @@
 
   <footer class="footer">
     <div class="container footer-content">
-      <p>© <span id="year"></span> <strong id="footer-name">วรุณ พานทองเหลือง</strong> — พานพิธีกรรมและพานมงคล </p>
+      <p>© <span id="year"></span> <strong id="footer-name">วรุณ พานทองเหลือง</strong></p>
       <div class="footer-links">
         <a href="#top">กลับด้านบน</a>
       </div>
@@ -325,9 +325,46 @@
         const copyBtn = e.target.closest("[data-copy]");
         if (copyBtn) {
           navigator.clipboard?.writeText(copyBtn.dataset.copy).then(() => {
-            showToast("คัดลอกข้อมูลเรียบร้อยแล้ว");
+            showToast("คัดลอกเบอร์เรียบร้อยแล้ว");
           });
         }
+      };
+
+      const channelListEl = document.getElementById("channel-list");
+      const channels = Array.isArray(data.channels) ? data.channels : [];
+      channelListEl.innerHTML = channels.length
+        ? channels.map((ch) => {
+          const safeUrl = /^https?:\/\//i.test(ch.url || "") ? ch.url : "";
+          return (
+            '<article class="card channel-card">' +
+              '<div class="announcement-top-row">' +
+                '<span class="tag">' + esc(ch.type || "ช่องทาง") + '</span>' +
+              '</div>' +
+              '<h3 style="color: var(--gold-bright);">' + esc(ch.label || ch.type || "ช่องทางติดต่อ") + '</h3>' +
+              (ch.handle ? '<div class="small muted">' + esc(ch.handle) + '</div>' : '') +
+              (ch.qrImage
+                ? '<div class="channel-qr-box"><img src="' + esc(ch.qrImage) + '" alt="QR ' + esc(ch.label || ch.type) + '" data-zoom="' + esc(ch.qrImage) + '" /></div>'
+                : '') +
+              '<div class="admin-actions" style="margin-top: auto;">' +
+                (safeUrl ? '<a href="' + esc(safeUrl) + '" target="_blank" rel="noopener" class="btn-gold small-btn">เปิดลิงก์</a>' : '') +
+                (ch.handle ? '<button type="button" class="btn-outline-sm" data-copy="' + esc(ch.handle) + '">คัดลอก</button>' : '') +
+                (ch.qrImage ? '<button type="button" class="btn-outline-sm" data-zoom="' + esc(ch.qrImage) + '">ขยาย QR</button>' : '') +
+              '</div>' +
+            '</article>'
+          );
+        }).join("")
+        : '';
+
+      channelListEl.onclick = (e) => {
+        const copyBtn = e.target.closest("[data-copy]");
+        if (copyBtn) {
+          navigator.clipboard?.writeText(copyBtn.dataset.copy).then(() => {
+            showToast("คัดลอกช่องทางติดต่อแล้ว");
+          });
+          return;
+        }
+        const zoomEl = e.target.closest("[data-zoom]");
+        if (zoomEl) openZoom(zoomEl.dataset.zoom);
       };
     }
 

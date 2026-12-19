@@ -24,7 +24,7 @@
 
         <button type="submit" id="login-submit-btn" class="cream-submit-btn">เข้าสู่ระบบ</button>
       </form>
-      <div id="login-error" class="status-msg" style="color: #9e2a2b; line-height: 1.55;"></div>
+      <div id="login-error" class="status-msg" style="color: #ffb4b4; line-height: 1.55;"></div>
     </div>
   </div>
 
@@ -122,6 +122,50 @@
         <button type="button" id="add-admin-contact-btn" class="btn-gold small-btn">+ เพิ่มเบอร์ติดต่อแอดมิน</button>
       </div>
       <div class="manage-list" id="admin-contact-manage-list"></div>
+    </div>
+
+    <div class="card admin-panel">
+      <h3 id="channel-form-heading">ช่องทางการติดต่อหลายช่องทาง & รูป QR สแกน</h3>
+      <div class="form-grid-2">
+        <div>
+          <label for="channel-type">ประเภทช่องทาง</label>
+          <select id="channel-type">
+            <option value="LINE">LINE</option>
+            <option value="Facebook">Facebook</option>
+            <option value="TikTok">TikTok</option>
+            <option value="Instagram">Instagram</option>
+            <option value="พร้อมเพย์ / โอนเงิน">พร้อมเพย์ / โอนเงิน</option>
+            <option value="อื่นๆ">อื่นๆ</option>
+          </select>
+        </div>
+        <div>
+          <label for="channel-label">ชื่อช่องทาง</label>
+          <input type="text" id="channel-label" placeholder="เช่น LINE วรุณ พานทองเหลือง" />
+        </div>
+        <div>
+          <label for="channel-handle">ไอดี / ชื่อบัญชี / เบอร์</label>
+          <input type="text" id="channel-handle" placeholder="เช่น @warunpan" />
+        </div>
+        <div>
+          <label for="channel-url">ลิงก์ (ถ้ามี)</label>
+          <input type="text" id="channel-url" placeholder="https://line.me/ti/p/..." />
+        </div>
+        <div>
+          <label for="channel-qr-url">ลิงก์รูป QR สแกน (URL หรือ path รูป)</label>
+          <input type="text" id="channel-qr-url" placeholder="เช่น images/qr-line.png" />
+        </div>
+        <div>
+          <label for="channel-qr-file">หรืออัปโหลดรูป QR จากเครื่อง (ย่ออัตโนมัติ)</label>
+          <input type="file" id="channel-qr-file" accept="image/*" />
+        </div>
+      </div>
+
+      <div class="admin-actions" style="margin-top: 14px;">
+        <button type="button" id="submit-channel-btn" class="btn-gold small-btn">+ เพิ่มช่องทางติดต่อ</button>
+        <button type="button" id="cancel-edit-channel-btn" class="btn-outline-sm hidden">ยกเลิกแก้ไข</button>
+      </div>
+
+      <div class="manage-list" id="admin-channel-manage-list"></div>
       <div class="status-msg" id="status-msg"></div>
     </div>
   </div>
@@ -164,8 +208,15 @@
     const submitPanBtn = document.getElementById("submit-pan-btn");
     const cancelEditPanBtn = document.getElementById("cancel-edit-pan-btn");
 
+    const channelHeading = document.getElementById("channel-form-heading");
+    const submitChannelBtn = document.getElementById("submit-channel-btn");
+    const cancelEditChannelBtn = document.getElementById("cancel-edit-channel-btn");
+    const channelQrFileInput = document.getElementById("channel-qr-file");
+
     let state = loadPanData();
     let editingPanIndex = null;
+    let editingChannelIndex = null;
+    let uploadedQrDataUrl = "";
     let auth = null;
     let db = null;
 
@@ -193,6 +244,46 @@
       const clean = (email || "").trim().toLowerCase();
       return ALLOWED_ADMIN_EMAILS.some((e) => e.trim().toLowerCase() === clean);
     }
+
+    function compressQrFile(file, maxSize = 420) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.82));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    channelQrFileInput.addEventListener("change", async () => {
+      const file = channelQrFileInput.files?.[0];
+      if (!file) {
+        uploadedQrDataUrl = "";
+        return;
+      }
+      try {
+        uploadedQrDataUrl = await compressQrFile(file);
+        document.getElementById("channel-qr-url").value = "[อัปโหลดรูป QR จากเครื่องแล้ว]";
+        statusEl.textContent = "เตรียมรูป QR สแกนพร้อมบันทึกแล้ว";
+      } catch {
+        uploadedQrDataUrl = "";
+        statusEl.textContent = "อ่านไฟล์รูป QR ไม่สำเร็จ กรุณาลองใหม่ครับ";
+      }
+    });
 
     if (!isFirebaseConfigured()) {
       loginError.textContent = "กรุณาใส่ค่า Firebase Config จริงในไฟล์ firebase-config.js ก่อนใช้งานครับ";
@@ -287,6 +378,24 @@
       statusEl.textContent = "ยกเลิกการแก้ไขรายการพานแล้ว";
     });
 
+    function resetChannelForm() {
+      editingChannelIndex = null;
+      uploadedQrDataUrl = "";
+      channelHeading.textContent = "ช่องทางการติดต่อหลายช่องทาง & รูป QR สแกน";
+      submitChannelBtn.textContent = "+ เพิ่มช่องทางติดต่อ";
+      cancelEditChannelBtn.classList.add("hidden");
+      document.getElementById("channel-type").value = "LINE";
+      ["channel-label", "channel-handle", "channel-url", "channel-qr-url"].forEach((id) => {
+        document.getElementById(id).value = "";
+      });
+      channelQrFileInput.value = "";
+    }
+
+    cancelEditChannelBtn.addEventListener("click", () => {
+      resetChannelForm();
+      statusEl.textContent = "ยกเลิกการแก้ไขช่องทางติดต่อแล้ว";
+    });
+
     function fillForm() {
       document.getElementById("shop-name").value = state.profile.name || "";
       document.getElementById("shop-location").value = state.profile.location || "";
@@ -361,6 +470,58 @@
         savePanDataLocal(state);
         renderAllLists();
       };
+
+      const chList = document.getElementById("admin-channel-manage-list");
+      const channels = Array.isArray(state.channels) ? state.channels : [];
+      chList.innerHTML = channels.map((ch, idx) =>
+        '<div class="manage-item">' +
+          '<div>' +
+            '<strong>' + esc(ch.type || "ช่องทาง") + ' • ' + esc(ch.label || "") + '</strong>' +
+            '<div class="small muted">' +
+              esc(ch.handle || "-") +
+              (ch.qrImage ? ' • มีรูป QR สแกน' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="admin-actions">' +
+            '<button type="button" class="btn-outline-sm" data-edit-ch="' + idx + '">แก้ไข</button>' +
+            '<button type="button" class="danger-btn" data-del-ch="' + idx + '">ลบ</button>' +
+          '</div>' +
+        '</div>'
+      ).join("");
+
+      chList.onclick = (e) => {
+        const editBtn = e.target.closest("[data-edit-ch]");
+        if (editBtn) {
+          const idx = Number(editBtn.dataset.editCh);
+          const ch = state.channels[idx];
+          if (!ch) return;
+          editingChannelIndex = idx;
+          uploadedQrDataUrl = "";
+          channelQrFileInput.value = "";
+          channelHeading.textContent = "แก้ไขช่องทางติดต่อ";
+          submitChannelBtn.textContent = "บันทึกการแก้ไขช่องทาง";
+          cancelEditChannelBtn.classList.remove("hidden");
+          document.getElementById("channel-type").value = ch.type || "LINE";
+          document.getElementById("channel-label").value = ch.label || "";
+          document.getElementById("channel-handle").value = ch.handle || "";
+          document.getElementById("channel-url").value = ch.url || "";
+          document.getElementById("channel-qr-url").value = ch.qrImage?.startsWith("data:")
+            ? "[มีรูป QR ที่อัปโหลดไว้]"
+            : (ch.qrImage || "");
+          statusEl.textContent = "กำลังแก้ไขช่องทาง: " + (ch.label || ch.type);
+          return;
+        }
+
+        const delBtn = e.target.closest("[data-del-ch]");
+        if (delBtn) {
+          const idx = Number(delBtn.dataset.delCh);
+          state.channels.splice(idx, 1);
+          if (editingChannelIndex === idx) resetChannelForm();
+          savePanDataLocal(state);
+          renderAllLists();
+          statusEl.textContent = "ลบช่องทางติดต่อแล้ว กด 'บันทึกข้อมูลขึ้นระบบ' เพื่ออัปเดตหน้าเว็บ";
+        }
+      };
     }
 
     submitPanBtn.addEventListener("click", () => {
@@ -408,6 +569,51 @@
       statusEl.textContent = "เพิ่มเบอร์ติดต่อแอดมินแล้ว";
     });
 
+    submitChannelBtn.addEventListener("click", () => {
+      const type = document.getElementById("channel-type").value;
+      const label = document.getElementById("channel-label").value.trim();
+      const handle = document.getElementById("channel-handle").value.trim();
+      const url = document.getElementById("channel-url").value.trim();
+      const rawQr = document.getElementById("channel-qr-url").value.trim();
+
+      const existingItem = editingChannelIndex !== null ? state.channels?.[editingChannelIndex] : null;
+      let qrImage = existingItem?.qrImage || "";
+      if (uploadedQrDataUrl) {
+        qrImage = uploadedQrDataUrl;
+      } else if (rawQr && !rawQr.startsWith("[")) {
+        qrImage = rawQr;
+      } else if (!rawQr) {
+        qrImage = "";
+      }
+
+      if (!label && !handle && !url && !qrImage) {
+        statusEl.textContent = "กรุณากรอกชื่อช่องทาง ไอดี ลิงก์ หรือรูป QR ก่อนครับ";
+        return;
+      }
+
+      const payload = {
+        id: existingItem?.id || "ch-" + Date.now(),
+        type,
+        label: label || type,
+        handle,
+        url,
+        qrImage
+      };
+
+      state.channels = Array.isArray(state.channels) ? state.channels : [];
+      if (editingChannelIndex !== null && state.channels[editingChannelIndex]) {
+        state.channels[editingChannelIndex] = payload;
+        statusEl.textContent = "แก้ไขช่องทางติดต่อแล้ว กด 'บันทึกข้อมูลขึ้นระบบ' เพื่ออัปเดตหน้าเว็บ";
+      } else {
+        state.channels.push(payload);
+        statusEl.textContent = "เพิ่มช่องทางติดต่อแล้ว กด 'บันทึกข้อมูลขึ้นระบบ' เพื่ออัปเดตหน้าเว็บ";
+      }
+
+      savePanDataLocal(state);
+      resetChannelForm();
+      renderAllLists();
+    });
+
     document.getElementById("save-cloud-btn").addEventListener("click", async () => {
       state.profile.name = document.getElementById("shop-name").value.trim() || "วรุณ พานทองเหลือง";
       state.profile.location = document.getElementById("shop-location").value.trim();
@@ -424,7 +630,7 @@
         await setDoc(doc(db, SITE_DOC_PATH.collection, SITE_DOC_PATH.docId), state, { merge: true });
         statusEl.textContent = "บันทึกข้อมูลขึ้น Firestore สำเร็จแล้ว หน้าเว็บลูกค้าจะอัปเดตทันที";
       } catch (err) {
-        statusEl.textContent = "บันทึกไม่สำเร็จ (ตรวจสอบ Firestore Rules): " + (err.message || err.code);
+        statusEl.textContent = "บันทึกไม่สำเร็จ (ตรวจสอบ Firestore Rules หรือขนาดรูป QR): " + (err.message || err.code);
       }
     });
   </script>

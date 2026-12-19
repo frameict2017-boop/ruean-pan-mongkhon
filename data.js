@@ -7,7 +7,7 @@ const DEFAULT_PAN_DATA = {
     subtitle: "โครงเว็บขายพานออนไลน์ทำไว้รอลงข้อมูลจริง โทนน้ำเงินหรู น้ำตาลไม้สัก และทองคำ",
     location: "จังหวัดหนองคาย",
     avatarImage: "",
-    orderNote: "สอบถามไซซ์พาน ระยะเวลาจัดทำ หรือสั่งจองล่วงหน้าได้ผ่านรายชื่อแอดมินด้านล่าง"
+    orderNote: "สอบถามไซซ์พาน ระยะเวลาจัดทำ หรือสั่งจองล่วงหน้าได้ผ่านช่องทางติดต่อและ QR Code ด้านล่าง"
   },
   categories: [
     "ทั้งหมด",
@@ -43,6 +43,24 @@ const DEFAULT_PAN_DATA = {
       name: "แอดมินรับออเดอร์หลัก",
       phone: "รอระบุเบอร์โทร"
     }
+  ],
+  channels: [
+    {
+      id: "ch-line",
+      type: "LINE",
+      label: "LINE วรุณ พานทองเหลือง",
+      handle: "@warunpan",
+      url: "",
+      qrImage: ""
+    },
+    {
+      id: "ch-fb",
+      type: "Facebook",
+      label: "เพจวรุณ พานทองเหลือง",
+      handle: "วรุณ พานทองเหลือง",
+      url: "",
+      qrImage: ""
+    }
   ]
 };
 
@@ -59,7 +77,8 @@ function loadPanData() {
         ? parsed.categories
         : DEFAULT_PAN_DATA.categories,
       products: Array.isArray(parsed.products) ? parsed.products : DEFAULT_PAN_DATA.products,
-      admins: Array.isArray(parsed.admins) ? parsed.admins : DEFAULT_PAN_DATA.admins
+      admins: Array.isArray(parsed.admins) ? parsed.admins : DEFAULT_PAN_DATA.admins,
+      channels: Array.isArray(parsed.channels) ? parsed.channels : DEFAULT_PAN_DATA.channels
     };
   } catch {
     return structuredClone(DEFAULT_PAN_DATA);
